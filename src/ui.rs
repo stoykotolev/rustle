@@ -35,9 +35,12 @@ pub struct View<'a> {
     pub footer: &'a str,
 }
 
-const GREEN: Color = Color::Rgb(83, 141, 78);
-const YELLOW: Color = Color::Rgb(181, 159, 59);
+/// Wordle's high-contrast palette: orange for correct, blue for present.
+const CORRECT: Color = Color::Rgb(245, 121, 58);
+const PRESENT: Color = Color::Rgb(133, 192, 249);
 const GRAY: Color = Color::Rgb(58, 58, 60);
+/// Explicit RGB so terminal themes can't remap it to light gray like ANSI white.
+const TILE_TEXT: Color = Color::Rgb(255, 255, 255);
 
 const KEYBOARD_ROWS: [&str; 3] = ["qwertyuiop", "asdfghjkl", "zxcvbnm"];
 
@@ -157,9 +160,18 @@ fn cell_span(letter: Option<char>, state: Option<LetterState>) -> Span<'static> 
         None => "   ".to_string(),
     };
     let style = match state {
-        Some(LetterState::Correct) => Style::default().bg(GREEN).fg(Color::White),
-        Some(LetterState::Present) => Style::default().bg(YELLOW).fg(Color::White),
-        Some(LetterState::Absent) => Style::default().bg(GRAY).fg(Color::White),
+        Some(LetterState::Correct) => Style::default()
+            .bg(CORRECT)
+            .fg(TILE_TEXT)
+            .add_modifier(Modifier::BOLD),
+        Some(LetterState::Present) => Style::default()
+            .bg(PRESENT)
+            .fg(TILE_TEXT)
+            .add_modifier(Modifier::BOLD),
+        Some(LetterState::Absent) => Style::default()
+            .bg(GRAY)
+            .fg(TILE_TEXT)
+            .add_modifier(Modifier::BOLD),
         // A typed-but-unsubmitted letter, or an empty slot.
         None if letter.is_some() => Style::default()
             .fg(Color::White)
@@ -181,9 +193,9 @@ fn draw_history(frame: &mut Frame, area: Rect, history: &[HistoryEntry]) {
         .map(|entry| {
             let mark = if entry.won { "✓" } else { "✗" };
             let mark_style = if entry.won {
-                Style::default().fg(GREEN).add_modifier(Modifier::BOLD)
+                Style::default().fg(CORRECT).add_modifier(Modifier::BOLD)
             } else {
-                Style::default().fg(YELLOW).add_modifier(Modifier::BOLD)
+                Style::default().fg(PRESENT).add_modifier(Modifier::BOLD)
             };
             let line = Line::from(vec![
                 Span::raw(format!("{}  ", short_date(&entry.date))),
@@ -256,8 +268,14 @@ fn draw_keyboard(frame: &mut Frame, area: Rect, rows: &[EvaluatedGuess]) {
             let mut spans: Vec<Span> = Vec::new();
             for ch in row.chars() {
                 let style = match states.get(&ch) {
-                    Some(LetterState::Correct) => Style::default().bg(GREEN).fg(Color::White),
-                    Some(LetterState::Present) => Style::default().bg(YELLOW).fg(Color::White),
+                    Some(LetterState::Correct) => Style::default()
+                        .bg(CORRECT)
+                        .fg(TILE_TEXT)
+                        .add_modifier(Modifier::BOLD),
+                    Some(LetterState::Present) => Style::default()
+                        .bg(PRESENT)
+                        .fg(TILE_TEXT)
+                        .add_modifier(Modifier::BOLD),
                     Some(LetterState::Absent) => {
                         Style::default().fg(GRAY).add_modifier(Modifier::DIM)
                     }
